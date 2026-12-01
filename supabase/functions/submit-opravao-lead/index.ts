@@ -217,7 +217,7 @@ export default {
                 'Idempotency-Key': 'opravao-company-confirmation-' + data.id,
               },
               body: JSON.stringify({
-                from: 'Opravao.cz <odpovedi@opravao.cz>',
+                from: 'Opravao.cz <info@opravao.cz>',
                 to: [email],
                 reply_to: 'info@opravao.cz',
                 subject: 'Potvrzení přijetí žádosti o registraci – Opravao.cz',
@@ -407,7 +407,7 @@ export default {
           const subject='Nová poptávka Opravao.cz – '+repairType
           const textBody='Dobrý den,\\n\\nna Opravao.cz je nová poptávka ve vašem oboru a kraji.\\nObor: '+repairType+'\\nLokalita: '+place+'\\nKraj: '+(matchedRegion||'bude upřesněn')+'\\nReference: '+ref+'\\nOdměna za přijatou poptávku: '+(partner.price_per_lead||149)+' Kč.\\n\\nZákaznické kontaktní údaje zatím nepředáváme. Pokud máte zájem, odpovězte na tento e-mail s referencí; předání kontaktu domluvíme se zákazníkem.\\n\\nTým Opravao.cz'
           try {
-            const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':'Bearer '+resendKey,'Content-Type':'application/json','Idempotency-Key':'opravao-provider-offer-'+offer.id},body:JSON.stringify({from:'Opravao.cz <odpovedi@opravao.cz>',to:[partner.email],reply_to:'info@opravao.cz',subject,text:textBody})})
+            const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':'Bearer '+resendKey,'Content-Type':'application/json','Idempotency-Key':'opravao-provider-offer-'+offer.id},body:JSON.stringify({from:'Opravao.cz <info@opravao.cz>',to:[partner.email],reply_to:'info@opravao.cz',subject,text:textBody})})
             if(response.ok){offerEmailsSent++; await ctx.supabaseAdmin.from('opravao_lead_distribution').update({note:'Automatická nabídka odeslána e-mailem; kontaktní údaje zákazníka nebyly předány.'}).eq('id',offer.id)}
             else {const {error:expireError}=await ctx.supabaseAdmin.from('opravao_lead_distribution').update({status:'expired',note:'E-mailová nabídka se nepodařila odeslat.'}).eq('id',offer.id); if(expireError) console.error('opravao offer rollback failed',expireError.code||'unknown')}
           } catch (mailError) {
@@ -444,7 +444,7 @@ export default {
               'Idempotency-Key': 'opravao-auto-confirmation-' + data.id,
             },
             body: JSON.stringify({
-              from: 'Opravao.cz <odpovedi@opravao.cz>',
+              from: 'Opravao.cz <info@opravao.cz>',
               to: [email],
               reply_to: 'info@opravao.cz',
               subject: 'Potvrzení přijetí zprávy – Opravao.cz',
