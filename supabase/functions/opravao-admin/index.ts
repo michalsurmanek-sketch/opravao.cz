@@ -188,6 +188,29 @@ Deno.serve(async req=>{
   await audit(base,key,actor,action,"lead",b.id,{recipient:lead.email,provider_id:sentData.id});
   return json({ok:true},200,origin);
  }
+ if(["archive_leads","restore_leads","delete_leads"].includes(action)){
+  if(!Array.isArray(b.ids)||!b.ids.length||b.ids.length>100||b.ids.some(id=>!safeId(id)))return json({error:"invalid_ids"},422,origin);
+  const ids=[...new Set(b.ids)];
+  if(action==="delete_leads"&&b.confirm!==true)return json({error:"confirmation_required"},422,origin);
+  const result={succeeded:[],failed:[]};
+  for(const id of ids){
+   const path="plotao_leads?source=eq.opravao.cz&id=eq."+id;
+   const found=await rest(base,key,path+"&select=id,archived_at");
+   if(!found.ok){result.failed.push({id,message:"Načtení selhalo."});continue;}
+   if(!found.data?.length){result.failed.push({id,message:"Poptávka již neexistuje."});continue;}
+   if(action==="delete_leads"){
+    if(!found.data[0].archived_at){result.failed.push({id,message:"Nejprve přesuňte poptávku do koše."});continue;}
+    const linked=await Promise.all(["plotao_jobs","plotao_quotes","opravao_lead_distribution","opravao_revenue","opravao_coupon_dispatches"].map(table=>rest(base,key,table+"?lead_id=eq."+id+"&select=id&limit=1")));
+    if(linked.some(r=>!r.ok)){result.failed.push({id,message:"Kontrola navázaných záznamů selhala."});continue;}
+    if(linked.some(r=>r.data?.length)){result.failed.push({id,message:"Má navázané zakázky, nabídky, předání, fakturaci nebo rozesílky. Zůstává v koši."});continue;}
+   }
+   const patch={archived_at:action==="archive_leads"?new Date().toISOString():null,updated_at:new Date().toISOString()};
+   const saved=await rest(base,key,path+(action==="delete_leads"?"&archived_at=not.is.null":""),{method:action==="delete_leads"?"DELETE":"PATCH",headers:{Prefer:"return=representation"},...(action==="delete_leads"?{}:{body:JSON.stringify(patch)})});
+   if(!saved.ok||!saved.data?.length){result.failed.push({id,message:"Změna se neuložila. Obnovte seznam a zkuste znovu."});continue;}
+   result.succeeded.push(id);await audit(base,key,actor,action,"lead",id,action==="delete_leads"?{}:patch);
+  }
+  return json(result,200,origin);
+ }
  if(action==="update_lead"){
   if(!safeId(b.id))return json({error:"invalid_id"},422,origin);
   const check=await rest(base,key,"plotao_leads?id=eq."+b.id+"&source=eq.opravao.cz&select=id");
