@@ -16,14 +16,46 @@
  document.querySelector('#testPush').onclick=()=>action(async()=>{if(!supported)throw Error('Prohlížeč oznámení nepodporuje.');const sub=await(await reg()).pushManager.getSubscription();if(!sub)throw Error('Nejprve zapněte upozornění.');const result=await call({action:'test',endpoint:sub.endpoint});if(!result.sent)throw Error('Zkušební oznámení nebylo odesláno. Zkuste upozornění vypnout a znovu zapnout.');notice.textContent='Zkušební oznámení předáno k doručení. Zkontrolujte telefon.';});
  document.querySelector('#disablePush').onclick=()=>action(async()=>{if(!supported)throw Error('Prohlížeč oznámení nepodporuje.');const sub=await(await reg()).pushManager.getSubscription();if(sub){await call({action:'unsubscribe',subscription:sub.toJSON()});await sub.unsubscribe();}notice.textContent='Upozornění na tomto zařízení jsou vypnutá.';});
  if(!supported)notice.textContent='Otevřete administraci v podporovaném mobilním prohlížeči.';
- // Resolve notification links only after authenticated dashboard data have loaded.
+ // Remove obsolete notifications only after a successful authenticated dashboard load.
+ async function syncNotifications(){
+  if(!supported||!session)return;
+  try{
+   const registration=await navigator.serviceWorker.getRegistration('/');
+   if(!registration)return;
+   const notifications=await registration.getNotifications();
+   for(const notification of notifications){
+    const match=/^opravao-([-a-f0-9]{36})$/i.exec(notification.tag||'');
+    if(!match)continue;
+    const lead=leads.find(row=>row.id===match[1]);
+    const partner=partners.find(row=>row.id===match[1]);
+    if(lead&&(lead.status!=='new'||lead.archived_at||archivedLeadIds().includes(lead.id))||partner&&(partner.status!=='pending'||partner.archived_at))notification.close();
+   }
+  }catch{/* Notification cleanup must not interrupt the dashboard. */}
+ }
+ window.opravaoPush={syncNotifications};
+ // Resolve both already-loaded records and records arriving after sign-in.
  const params=new URLSearchParams(location.search),id=params.get('push_id'),kind=params.get('push_kind');
  if(/^[-a-f0-9]{36}$/i.test(id||'')&&['lead','partner'].includes(kind)){
-  const observer=new MutationObserver(()=>{
-   const attr=kind==='lead'?'data-save-lead':'data-psave',button=document.querySelector('['+attr+'="'+id+'"]');
-   if(!button||!document.querySelector('#login').classList.contains('hidden'))return;
-   observer.disconnect();go(kind==='lead'?'requests':'partners');
-   const row=document.querySelector('['+attr+'="'+id+'"]')?.closest('tr');if(row){row.style.outline='3px solid #ed7b28';row.scrollIntoView({block:'center',behavior:'smooth'});}
-  });observer.observe(document.querySelector('main')||document.body,{subtree:true,childList:true});
+  let resolved=false;
+  const resolveTarget=()=>{
+   if(resolved||!session||!document.querySelector('#login').classList.contains('hidden'))return;
+   const rows=kind==='lead'?leads:partners;
+   if(!rows.some(row=>row.id===id))return;
+   resolved=true;observer.disconnect();
+   if(kind==='lead'){
+    for(const selector of ['#searchLead','#filterStatus','#filterLocation']){const field=document.querySelector(selector);if(field)field.value='';}
+   }else{
+    partnerOriginFilter='all';partnerRegionFilter='';partnerSearchQuery='';
+    for(const selector of ['#partnerRegionFilter','#partnerSearch']){const field=document.querySelector(selector);if(field)field.value='';}
+   }
+   go(kind==='lead'?'requests':'partners');
+   const attr=kind==='lead'?'data-save-lead':'data-psave';
+   const row=document.querySelector('['+attr+'="'+id+'"]')?.closest('tr');
+   if(row){row.style.outline='3px solid #ed7b28';row.scrollIntoView({block:'center',behavior:'smooth'});}
+   syncNotifications();
+  };
+  const observer=new MutationObserver(resolveTarget);
+  observer.observe(document.querySelector('main')||document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  resolveTarget();
  }
 })();

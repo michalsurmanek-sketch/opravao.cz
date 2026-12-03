@@ -31,6 +31,14 @@ const request=(body,token='admin',origin='https://opravao.cz')=>handler(new Requ
  vm.runInNewContext(fs.readFileSync('opravao-push-sw.js','utf8'),worker);
  let pending;handlers.push({data:{json:()=>deliveries[1]},waitUntil:p=>pending=p});await pending;assert.match(shown.title,/registrace/);
  handlers.notificationclick({notification:{close(){},data:shown.data},waitUntil:p=>pending=p});await pending;assert.match(opened,/https:\/\/opravao.cz\/admin.html\?push_kind=lead/);
+ // Reuse a live admin tab, but open a new one when navigation fails or returns null.
+ let focused=false;
+ worker.clients.matchAll=async()=>[{url:'https://opravao.cz/admin.html',navigate:async()=>({focus:async()=>{focused=true}})}];
+ handlers.notificationclick({notification:{close(){},data:shown.data},waitUntil:p=>pending=p});await pending;assert.equal(focused,true);
+ for(const navigate of [async()=>null,async()=>{throw Error('closed tab')}]){
+  opened=null;worker.clients.matchAll=async()=>[{url:'https://opravao.cz/admin.html',navigate}];
+  handlers.notificationclick({notification:{close(){},data:shown.data},waitUntil:p=>pending=p});await pending;assert.match(opened,/push_id=/);
+ }
  opened=null;handlers.notificationclick({notification:{close(){},data:{url:'https://evil.example/'}},waitUntil:p=>pending=p});assert.equal(opened,null);
  console.log('PASS: admin authorization, subscription validation, delivery, expired subscriptions, notification links');
 })().catch(e=>{console.error(e);process.exitCode=1});

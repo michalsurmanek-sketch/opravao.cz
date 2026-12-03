@@ -202,6 +202,7 @@ $("#pricingForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.t
 /* Unread requests use the same "new" state as the existing Save/read action. */
 function updateUnreadLeadBadge(rows=leads){
  window.opravaoInbox?.update(rows);
+ window.opravaoPush?.syncNotifications();
  const button=document.querySelector('.nav button[data-view="requests"]');
  if(!button)return;
  let badge=document.getElementById("unreadLeadBadge");

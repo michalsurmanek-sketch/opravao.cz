@@ -8,7 +8,9 @@ self.addEventListener('notificationclick',event=>{
  if(target.origin!==self.location.origin||target.pathname!=='/admin.html')return;
  event.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(async windows=>{
   const existing=windows.find(w=>new URL(w.url).pathname==='/admin.html');
-  if(existing){await existing.navigate(target.href);return existing.focus();}
+  if(existing){
+   try{const navigated=await existing.navigate(target.href);if(navigated)return await navigated.focus();}catch{}
+  }
   return clients.openWindow(target.href);
  }));
 });
