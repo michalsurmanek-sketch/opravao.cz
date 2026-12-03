@@ -19,7 +19,7 @@
   for(const button of body.querySelectorAll('[data-save-lead]')){
    const cell=button.closest('tr')?.querySelector('td');if(!cell||cell.querySelector('[data-select-lead]'))continue;
    const label=document.createElement('label');label.className='lead-select-label';
-   const input=document.createElement('input');input.type='checkbox';input.className='lead-select';input.dataset.selectLead=button.dataset.saveLead;input.setAttribute('aria-label','Označit poptávku');label.append(input,document.createTextNode('Vybrat'));cell.prepend(label);
+   const input=document.createElement('input');input.type='checkbox';input.className='lead-select';input.dataset.selectLead=button.dataset.saveLead;input.setAttribute('aria-label','Označit poptávku');label.append(input);cell.prepend(label);
   }
   updateSelection();
  }
