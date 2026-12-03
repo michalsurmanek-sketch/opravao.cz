@@ -6,7 +6,7 @@
  const trashRows=()=>leads.filter(row=>row.archived_at);
  const bar=document.createElement('div');bar.className='trash-toolbar';
  bar.innerHTML='<label><input type="checkbox" id="selectAllLeads"> Označit vše zobrazené</label><span id="leadSelectionCount" role="status">Vybráno: 0</span><button type="button" class="button alt" data-trash-action="archive">Do koše vybrané</button>';
- document.querySelector('#leadFilterSummary').after(bar);
+ body.closest('.panel').before(bar);
  const style=document.createElement('style');style.textContent='.trash-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.trash-toolbar label,.trash-item label{display:flex;align-items:center;gap:10px;min-height:44px}.trash-toolbar input,.trash-item input,.lead-select{width:20px!important;height:20px;flex-shrink:0}.trash-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border-bottom:1px solid #ddd}.trash-item label{flex:1;min-width:180px}.trash-item small{display:block;color:#656565}.trash-danger{background:#a82d22!important;color:white!important}.lead-select-label{display:flex;gap:8px;align-items:center;margin-bottom:8px}#archivedLeadPanel{padding:14px;background:#fff7ef;border:1px solid #ead7c5;border-radius:12px}';document.head.append(style);
  function updateSelection(){
   const visible=new Set(activeRows().map(x=>x.id));for(const id of selected)if(!visible.has(id))selected.delete(id);
